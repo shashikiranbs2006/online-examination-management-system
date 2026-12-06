@@ -2,5 +2,22 @@
 {% block title %}Examiner - OEMS{% endblock %}
 {% block content %}
   <h2>Examiner dashboard</h2>
-  <p>Exam creation and question management will appear here.</p>
+  <p><a href="{{ url_for('new_exam') }}"><button type="button">+ Create new exam</button></a></p>
+  {% if exams %}
+    <table>
+      <tr><th>Title</th><th>Duration</th><th>Questions</th><th>Total marks</th><th>Pass marks</th><th></th></tr>
+      {% for e in exams %}
+      <tr>
+        <td>{{ e['title'] }}</td>
+        <td>{{ e['duration_minutes'] }} min</td>
+        <td>{{ e['question_count'] }}</td>
+        <td>{{ e['total_marks'] }}</td>
+        <td>{{ e['pass_marks'] }}</td>
+        <td><a href="{{ url_for('manage_exam', exam_id=e['id']) }}">Manage</a></td>
+      </tr>
+      {% endfor %}
+    </table>
+  {% else %}
+    <p>You have not created any exams yet.</p>
+  {% endif %}
 {% endblock %}

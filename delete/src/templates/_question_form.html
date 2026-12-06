@@ -1,0 +1,17 @@
+<form method="post" action="{{ form_action }}">
+  <label>Question</label>
+  <input name="text" value="{{ q['text'] if q else '' }}" style="max-width:100%" required>
+  {% for key in ['a','b','c','d'] %}
+    <label>Option {{ key|upper }}</label>
+    <input name="option_{{ key }}" value="{{ q['option_' ~ key] if q else '' }}" style="max-width:100%" required>
+  {% endfor %}
+  <label>Correct option</label>
+  <select name="correct_option" required>
+    {% for key in ['A','B','C','D'] %}
+      <option value="{{ key }}" {% if q and q['correct_option'] == key %}selected{% endif %}>{{ key }}</option>
+    {% endfor %}
+  </select>
+  <label>Marks</label>
+  <input name="marks" type="number" min="1" value="{{ q['marks'] if q else 1 }}" required>
+  <button type="submit">{{ button_label }}</button>
+</form>

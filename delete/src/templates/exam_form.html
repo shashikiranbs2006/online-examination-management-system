@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}New exam - OEMS{% endblock %}
+{% block content %}
+  <h2>Create exam</h2>
+  <form method="post">
+    <label for="title">Exam title</label>
+    <input id="title" name="title" required>
+    <label for="duration_minutes">Duration (minutes)</label>
+    <input id="duration_minutes" name="duration_minutes" type="number" min="1" required>
+    <label for="pass_marks">Pass marks</label>
+    <input id="pass_marks" name="pass_marks" type="number" min="0" value="0" required>
+    <button type="submit">Create exam</button>
+  </form>
+  <p><a href="{{ url_for('examiner_home') }}">Cancel</a></p>
+{% endblock %}

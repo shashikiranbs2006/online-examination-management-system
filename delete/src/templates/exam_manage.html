@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}{{ exam['title'] }} - OEMS{% endblock %}
+{% block content %}
+  <p><a href="{{ url_for('examiner_home') }}">&larr; All exams</a></p>
+  <h2>{{ exam['title'] }}</h2>
+  <p>Duration: {{ exam['duration_minutes'] }} min &middot; Pass marks: {{ exam['pass_marks'] }}
+     &middot; Questions: {{ questions|length }} &middot; Total marks: {{ total }}</p>
+  {% if questions and exam['pass_marks'] > total %}
+    <div class="flash error">Pass marks ({{ exam['pass_marks'] }}) are higher than total marks ({{ total }}).</div>
+  {% endif %}
+
+  <h3>Questions</h3>
+  {% if questions %}
+    <table>
+      <tr><th>#</th><th>Question</th><th>Correct</th><th>Marks</th><th></th></tr>
+      {% for q in questions %}
+      <tr>
+        <td>{{ loop.index }}</td>
+        <td>{{ q['text'] }}</td>
+        <td>{{ q['correct_option'] }}</td>
+        <td>{{ q['marks'] }}</td>
+        <td>
+          <a href="{{ url_for('edit_question', question_id=q['id']) }}">Edit</a>
+          <form method="post" action="{{ url_for('delete_question', question_id=q['id']) }}" style="display:inline" onsubmit="return confirm('Delete this question?')">
+            <button type="submit" style="margin:0">Delete</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </table>
+  {% else %}
+    <p>No questions yet. Add the first one below.</p>
+  {% endif %}
+
+  <h3>Add a question</h3>
+  {% set form_action = url_for('add_question', exam_id=exam['id']) %}
+  {% set button_label = 'Add question' %}
+  {% set q = none %}
+  {% include "_question_form.html" %}
+
+  <hr style="margin-top:2rem">
+  <form method="post" action="{{ url_for('delete_exam', exam_id=exam['id']) }}" onsubmit="return confirm('Delete this whole exam and all its questions?')">
+    <button type="submit">Delete this exam</button>
+  </form>
+{% endblock %}

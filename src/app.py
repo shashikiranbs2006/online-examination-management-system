@@ -154,16 +154,167 @@ def dashboard():
     return redirect(url_for("student_home"))
 
 
+# ---------------------------------------------------------------- examiner
+def get_owned_exam(exam_id):
+    """Fetch an exam that belongs to the logged-in examiner (404/403 otherwise)."""
+    exam = get_db().execute("SELECT * FROM exams WHERE id = ?", (exam_id,)).fetchone()
+    if exam is None:
+        abort(404)
+    if exam["created_by"] != g.user["id"]:
+        abort(403)
+    return exam
+
+
+def parse_question_form(form):
+    """Validate the question form. Returns (data, error)."""
+    text = form.get("text", "").strip()
+    options = {k: form.get(f"option_{k}", "").strip() for k in "abcd"}
+    correct = form.get("correct_option", "")
+    try:
+        marks = int(form.get("marks", "1"))
+    except ValueError:
+        marks = 0
+
+    if not text:
+        return None, "Question text is required."
+    if not all(options.values()):
+        return None, "All four options are required."
+    if correct not in ("A", "B", "C", "D"):
+        return None, "Choose the correct option."
+    if marks < 1:
+        return None, "Marks must be a whole number of at least 1."
+    data = (text, options["a"], options["b"], options["c"], options["d"], correct, marks)
+    return data, None
+
+
 @app.route("/examiner")
 @role_required("examiner")
 def examiner_home():
-    return render_template("examiner_home.html")
+    exams = get_db().execute(
+        "SELECT e.*, COUNT(q.id) AS question_count, "
+        "COALESCE(SUM(q.marks), 0) AS total_marks "
+        "FROM exams e LEFT JOIN questions q ON q.exam_id = e.id "
+        "WHERE e.created_by = ? GROUP BY e.id ORDER BY e.id DESC",
+        (g.user["id"],),
+    ).fetchall()
+    return render_template("examiner_home.html", exams=exams)
+
+
+@app.route("/examiner/exams/new", methods=["GET", "POST"])
+@role_required("examiner")
+def new_exam():
+    if request.method == "POST":
+        title = request.form.get("title", "").strip()
+        try:
+            duration = int(request.form.get("duration_minutes", ""))
+            pass_marks = int(request.form.get("pass_marks", "0"))
+        except ValueError:
+            duration, pass_marks = 0, -1
+
+        if not title:
+            flash("Exam title is required.", "error")
+        elif duration < 1:
+            flash("Duration must be a whole number of minutes (at least 1).", "error")
+        elif pass_marks < 0:
+            flash("Pass marks must be 0 or more.", "error")
+        else:
+            cur = get_db().execute(
+                "INSERT INTO exams (title, duration_minutes, pass_marks, created_by) "
+                "VALUES (?, ?, ?, ?)",
+                (title, duration, pass_marks, g.user["id"]),
+            )
+            get_db().commit()
+            flash("Exam created. Now add questions.", "success")
+            return redirect(url_for("manage_exam", exam_id=cur.lastrowid))
+    return render_template("exam_form.html")
+
+
+@app.route("/examiner/exams/<int:exam_id>")
+@role_required("examiner")
+def manage_exam(exam_id):
+    exam = get_owned_exam(exam_id)
+    questions = get_db().execute(
+        "SELECT * FROM questions WHERE exam_id = ? ORDER BY id", (exam_id,)
+    ).fetchall()
+    total = sum(q["marks"] for q in questions)
+    return render_template("exam_manage.html", exam=exam, questions=questions, total=total)
+
+
+@app.route("/examiner/exams/<int:exam_id>/questions", methods=["POST"])
+@role_required("examiner")
+def add_question(exam_id):
+    get_owned_exam(exam_id)
+    data, error = parse_question_form(request.form)
+    if error:
+        flash(error, "error")
+    else:
+        get_db().execute(
+            "INSERT INTO questions (exam_id, text, option_a, option_b, option_c, "
+            "option_d, correct_option, marks) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            (exam_id,) + data,
+        )
+        get_db().commit()
+        flash("Question added.", "success")
+    return redirect(url_for("manage_exam", exam_id=exam_id))
+
+
+def get_owned_question(question_id):
+    q = get_db().execute("SELECT * FROM questions WHERE id = ?", (question_id,)).fetchone()
+    if q is None:
+        abort(404)
+    exam = get_owned_exam(q["exam_id"])
+    return q, exam
+
+
+@app.route("/examiner/questions/<int:question_id>/edit", methods=["GET", "POST"])
+@role_required("examiner")
+def edit_question(question_id):
+    q, exam = get_owned_question(question_id)
+    if request.method == "POST":
+        data, error = parse_question_form(request.form)
+        if error:
+            flash(error, "error")
+        else:
+            get_db().execute(
+                "UPDATE questions SET text=?, option_a=?, option_b=?, option_c=?, "
+                "option_d=?, correct_option=?, marks=? WHERE id=?",
+                data + (question_id,),
+            )
+            get_db().commit()
+            flash("Question updated.", "success")
+            return redirect(url_for("manage_exam", exam_id=exam["id"]))
+    return render_template("question_edit.html", q=q, exam=exam)
+
+
+@app.route("/examiner/questions/<int:question_id>/delete", methods=["POST"])
+@role_required("examiner")
+def delete_question(question_id):
+    _q, exam = get_owned_question(question_id)
+    get_db().execute("DELETE FROM questions WHERE id = ?", (question_id,))
+    get_db().commit()
+    flash("Question deleted.", "success")
+    return redirect(url_for("manage_exam", exam_id=exam["id"]))
+
+
+@app.route("/examiner/exams/<int:exam_id>/delete", methods=["POST"])
+@role_required("examiner")
+def delete_exam(exam_id):
+    get_owned_exam(exam_id)
+    get_db().execute("DELETE FROM exams WHERE id = ?", (exam_id,))
+    get_db().commit()
+    flash("Exam deleted.", "success")
+    return redirect(url_for("examiner_home"))
 
 
 @app.route("/student")
 @role_required("student")
 def student_home():
     return render_template("student_home.html")
+
+
+@app.errorhandler(404)
+def not_found(_e):
+    return render_template("404.html"), 404
 
 
 @app.errorhandler(403)

@@ -7,7 +7,7 @@ Software Engineering CCA team project (Process model, project plan, design and e
 
 ## Team
 - Siddhi Batra: Requirements & Analysis
-- Sheeksha: Design & Database
+- Dheeksha: Design & Database
 - Shashikiran B S: Development & Testing (Team Leader)
 - Divya Gautham: Project Management & Documentation
 

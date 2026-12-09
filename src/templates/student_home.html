@@ -1,6 +1,39 @@
 {% extends "base.html" %}
 {% block title %}Student - OEMS{% endblock %}
 {% block content %}
-  <h2>Student dashboard</h2>
-  <p>Available exams and results will appear here.</p>
+  <h2>Available exams</h2>
+  {% if exams %}
+    <table>
+      <tr><th>Exam</th><th>Duration</th><th>Questions</th><th>Total marks</th><th>Status</th><th></th></tr>
+      {% for e in exams %}
+      <tr>
+        <td>{{ e['title'] }}</td>
+        <td>{{ e['duration_minutes'] }} min</td>
+        <td>{{ e['question_count'] }}</td>
+        <td>{{ e['total_marks'] }}</td>
+        <td>
+          {% if not e['attempt_status'] %}Not started
+          {% elif e['attempt_status'] == 'in_progress' %}In progress
+          {% elif e['attempt_status'] == 'submitted' %}Submitted
+          {% else %}Evaluated{% endif %}
+        </td>
+        <td>
+          {% if not e['attempt_status'] %}
+            <form method="post" action="{{ url_for('start_exam', exam_id=e['id']) }}" onsubmit="return confirm('The timer starts immediately and you can attempt this exam only once. Start now?')">
+              <button type="submit" style="margin:0">Start exam</button>
+            </form>
+          {% elif e['attempt_status'] == 'in_progress' %}
+            <form method="post" action="{{ url_for('start_exam', exam_id=e['id']) }}">
+              <button type="submit" style="margin:0">Resume</button>
+            </form>
+          {% else %}
+            <a href="{{ url_for('exam_submitted', exam_id=e['id']) }}">View</a>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </table>
+  {% else %}
+    <p>No exams are available yet.</p>
+  {% endif %}
 {% endblock %}

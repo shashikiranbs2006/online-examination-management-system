@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block title %}Submitted - OEMS{% endblock %}
+{% block content %}
+  <h2>{{ exam['title'] }}</h2>
+  <p>Your attempt has been submitted.</p>
+  <p>Status: <strong>{{ attempt['status']|replace('_', ' ')|capitalize }}</strong></p>
+  <p><a href="{{ url_for('student_home') }}">Back to exams</a></p>
+{% endblock %}

@@ -1,6 +1,7 @@
 """Online Examination Management System (OEMS) - Flask application."""
 import os
 import sqlite3
+from datetime import datetime, timezone
 from functools import wraps
 
 from flask import (Flask, abort, flash, g, redirect, render_template,
@@ -12,6 +13,9 @@ DATABASE = os.path.join(BASE_DIR, "oems.db")
 
 app = Flask(__name__)
 app.config["SECRET_KEY"] = os.environ.get("OEMS_SECRET_KEY", "dev-change-me")
+
+# Extra seconds allowed after the timer ends (network delay on auto-submit).
+SUBMIT_GRACE_SECONDS = 30
 
 
 # ---------------------------------------------------------------- database
@@ -306,10 +310,151 @@ def delete_exam(exam_id):
     return redirect(url_for("examiner_home"))
 
 
+# ------------------------------------------------------------------ student
+def now_utc():
+    return datetime.now(timezone.utc)
+
+
+def get_exam_for_student(exam_id):
+    """Fetch an exam that has at least one question (404 otherwise)."""
+    exam = get_db().execute(
+        "SELECT * FROM exams e WHERE e.id = ? AND "
+        "EXISTS (SELECT 1 FROM questions q WHERE q.exam_id = e.id)",
+        (exam_id,),
+    ).fetchone()
+    if exam is None:
+        abort(404)
+    return exam
+
+
+def get_attempt(exam_id):
+    return get_db().execute(
+        "SELECT * FROM attempts WHERE exam_id = ? AND student_id = ?",
+        (exam_id, g.user["id"]),
+    ).fetchone()
+
+
+def seconds_left(attempt, exam):
+    """Seconds remaining, measured on the server (the server is the clock)."""
+    started = datetime.fromisoformat(attempt["start_time"])
+    elapsed = (now_utc() - started).total_seconds()
+    return int(exam["duration_minutes"] * 60 - elapsed)
+
+
+def finalize_attempt(attempt, exam_id, selected):
+    """Store the student's answers (one row per question) and mark the
+    attempt as submitted. `selected` maps question_id -> 'A'..'D'."""
+    db = get_db()
+    question_ids = [r["id"] for r in db.execute(
+        "SELECT id FROM questions WHERE exam_id = ?", (exam_id,))]
+    for qid in question_ids:
+        db.execute(
+            "INSERT OR REPLACE INTO answers (attempt_id, question_id, selected_option) "
+            "VALUES (?, ?, ?)",
+            (attempt["id"], qid, selected.get(qid)),
+        )
+    db.execute(
+        "UPDATE attempts SET status = 'submitted', submit_time = ? WHERE id = ?",
+        (now_utc().isoformat(), attempt["id"]),
+    )
+    db.commit()
+
+
 @app.route("/student")
 @role_required("student")
 def student_home():
-    return render_template("student_home.html")
+    exams = get_db().execute(
+        "SELECT e.id, e.title, e.duration_minutes, "
+        "(SELECT COUNT(*) FROM questions q WHERE q.exam_id = e.id) AS question_count, "
+        "(SELECT COALESCE(SUM(marks), 0) FROM questions q WHERE q.exam_id = e.id) AS total_marks, "
+        "a.status AS attempt_status "
+        "FROM exams e LEFT JOIN attempts a ON a.exam_id = e.id AND a.student_id = ? "
+        "WHERE EXISTS (SELECT 1 FROM questions q WHERE q.exam_id = e.id) "
+        "ORDER BY e.id DESC",
+        (g.user["id"],),
+    ).fetchall()
+    return render_template("student_home.html", exams=exams)
+
+
+@app.route("/student/exams/<int:exam_id>/start", methods=["POST"])
+@role_required("student")
+def start_exam(exam_id):
+    exam = get_exam_for_student(exam_id)
+    attempt = get_attempt(exam_id)
+    if attempt is None:
+        get_db().execute(
+            "INSERT INTO attempts (exam_id, student_id, start_time, status) "
+            "VALUES (?, ?, ?, 'in_progress')",
+            (exam["id"], g.user["id"], now_utc().isoformat()),
+        )
+        get_db().commit()
+        return redirect(url_for("take_exam", exam_id=exam_id))
+    if attempt["status"] == "in_progress":
+        return redirect(url_for("take_exam", exam_id=exam_id))
+    flash("You have already attempted this exam.", "error")
+    return redirect(url_for("exam_submitted", exam_id=exam_id))
+
+
+@app.route("/student/exams/<int:exam_id>/take")
+@role_required("student")
+def take_exam(exam_id):
+    exam = get_exam_for_student(exam_id)
+    attempt = get_attempt(exam_id)
+    if attempt is None:
+        return redirect(url_for("student_home"))
+    if attempt["status"] != "in_progress":
+        return redirect(url_for("exam_submitted", exam_id=exam_id))
+
+    left = seconds_left(attempt, exam)
+    if left <= -SUBMIT_GRACE_SECONDS:
+        # Time ran out while the student was away: close the attempt unanswered.
+        finalize_attempt(attempt, exam_id, {})
+        flash("Time expired. Your exam was submitted automatically.", "error")
+        return redirect(url_for("exam_submitted", exam_id=exam_id))
+
+    # The correct answers are never sent to the student's browser.
+    questions = get_db().execute(
+        "SELECT id, text, option_a, option_b, option_c, option_d, marks "
+        "FROM questions WHERE exam_id = ? ORDER BY id", (exam_id,)
+    ).fetchall()
+    return render_template("take_exam.html", exam=exam, questions=questions,
+                           seconds_left=max(left, 0))
+
+
+@app.route("/student/exams/<int:exam_id>/submit", methods=["POST"])
+@role_required("student")
+def submit_exam(exam_id):
+    exam = get_exam_for_student(exam_id)
+    attempt = get_attempt(exam_id)
+    if attempt is None:
+        return redirect(url_for("student_home"))
+    if attempt["status"] != "in_progress":
+        return redirect(url_for("exam_submitted", exam_id=exam_id))
+
+    if seconds_left(attempt, exam) < -SUBMIT_GRACE_SECONDS:
+        # Submitted too late: the server does not accept the answers.
+        finalize_attempt(attempt, exam_id, {})
+        flash("Time expired before your answers arrived, so they were not accepted.", "error")
+    else:
+        selected = {}
+        for key, value in request.form.items():
+            if key.startswith("q_") and key[2:].isdigit() and value in ("A", "B", "C", "D"):
+                selected[int(key[2:])] = value
+        finalize_attempt(attempt, exam_id, selected)
+        flash("Exam submitted successfully.", "success")
+    return redirect(url_for("exam_submitted", exam_id=exam_id))
+
+
+@app.route("/student/exams/<int:exam_id>/submitted")
+@role_required("student")
+def exam_submitted(exam_id):
+    exam = get_exam_for_student(exam_id)
+    attempt = get_attempt(exam_id)
+    if attempt is None:
+        return redirect(url_for("student_home"))
+    if attempt["status"] == "in_progress":
+        return redirect(url_for("take_exam", exam_id=exam_id))
+    return render_template("exam_submitted.html", exam=exam, attempt=attempt)
 
 
 @app.errorhandler(404)

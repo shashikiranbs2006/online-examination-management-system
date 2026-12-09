@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Results - {{ exam['title'] }}{% endblock %}
+{% block content %}
+  <p><a href="{{ url_for('manage_exam', exam_id=exam['id']) }}">&larr; Back to {{ exam['title'] }}</a></p>
+  <h2>Results: {{ exam['title'] }}</h2>
+  <p>Attempted: <strong>{{ attempted }}</strong> &middot;
+     Passed: <strong>{{ passed }}</strong> &middot;
+     Failed: <strong>{{ attempted - passed }}</strong> &middot;
+     Average: <strong>{{ average }}%</strong> &middot;
+     In progress: <strong>{{ in_progress }}</strong></p>
+  {% if rows %}
+    <table>
+      <tr><th>Student</th><th>Email</th><th>Score</th><th>Percentage</th><th>Result</th><th>Submitted (UTC)</th></tr>
+      {% for r in rows %}
+      <tr>
+        <td>{{ r['name'] }}</td>
+        <td>{{ r['email'] }}</td>
+        <td>{{ r['score'] }} / {{ r['total'] }}</td>
+        <td>{{ r['percentage'] }}%</td>
+        <td>{{ r['status']|upper }}</td>
+        <td>{{ r['submit_time'][:16]|replace('T', ' ') if r['submit_time'] else '' }}</td>
+      </tr>
+      {% endfor %}
+    </table>
+  {% else %}
+    <p>No student has submitted this exam yet.</p>
+  {% endif %}
+{% endblock %}

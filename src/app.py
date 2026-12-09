@@ -270,6 +270,29 @@ def get_owned_question(question_id):
     return q, exam
 
 
+@app.route("/examiner/exams/<int:exam_id>/results")
+@role_required("examiner")
+def exam_results(exam_id):
+    exam = get_owned_exam(exam_id)
+    rows = get_db().execute(
+        "SELECT u.name, u.email, a.submit_time, r.score, r.total, r.percentage, r.status "
+        "FROM attempts a JOIN users u ON u.id = a.student_id "
+        "LEFT JOIN results r ON r.attempt_id = a.id "
+        "WHERE a.exam_id = ? AND a.status != 'in_progress' "
+        "ORDER BY r.score DESC, u.name", (exam_id,),
+    ).fetchall()
+    in_progress = get_db().execute(
+        "SELECT COUNT(*) FROM attempts WHERE exam_id = ? AND status = 'in_progress'",
+        (exam_id,),
+    ).fetchone()[0]
+    attempted = len(rows)
+    passed = sum(1 for r in rows if r["status"] == "pass")
+    average = round(sum(r["percentage"] for r in rows) / attempted, 2) if attempted else 0
+    return render_template("exam_results.html", exam=exam, rows=rows,
+                           in_progress=in_progress, attempted=attempted,
+                           passed=passed, average=average)
+
+
 @app.route("/examiner/questions/<int:question_id>/edit", methods=["GET", "POST"])
 @role_required("examiner")
 def edit_question(question_id):
@@ -341,6 +364,44 @@ def seconds_left(attempt, exam):
     return int(exam["duration_minutes"] * 60 - elapsed)
 
 
+def evaluate_attempt(attempt_id, exam_id):
+    """Auto-evaluate an attempt: compare each answer with the answer key,
+    store score / percentage / pass-fail in `results`, mark attempt evaluated."""
+    db = get_db()
+    rows = db.execute(
+        "SELECT q.marks, q.correct_option, a.selected_option "
+        "FROM questions q LEFT JOIN answers a "
+        "ON a.question_id = q.id AND a.attempt_id = ? WHERE q.exam_id = ?",
+        (attempt_id, exam_id),
+    ).fetchall()
+    score = sum(r["marks"] for r in rows if r["selected_option"] == r["correct_option"])
+    total = sum(r["marks"] for r in rows)
+    percentage = round(score * 100 / total, 2) if total else 0.0
+    pass_marks = db.execute(
+        "SELECT pass_marks FROM exams WHERE id = ?", (exam_id,)
+    ).fetchone()["pass_marks"]
+    status = "pass" if score >= pass_marks else "fail"
+    db.execute(
+        "INSERT OR REPLACE INTO results (attempt_id, score, total, percentage, status) "
+        "VALUES (?, ?, ?, ?, ?)",
+        (attempt_id, score, total, percentage, status),
+    )
+    db.execute("UPDATE attempts SET status = 'evaluated' WHERE id = ?", (attempt_id,))
+
+
+def attempt_breakdown(attempt_id, exam_id):
+    """Counts of correct / wrong / unanswered questions (no answer key exposed)."""
+    rows = get_db().execute(
+        "SELECT q.correct_option, a.selected_option FROM questions q "
+        "LEFT JOIN answers a ON a.question_id = q.id AND a.attempt_id = ? "
+        "WHERE q.exam_id = ?", (attempt_id, exam_id),
+    ).fetchall()
+    correct = sum(1 for r in rows if r["selected_option"] == r["correct_option"])
+    unanswered = sum(1 for r in rows if r["selected_option"] is None)
+    return {"correct": correct, "wrong": len(rows) - correct - unanswered,
+            "unanswered": unanswered}
+
+
 def finalize_attempt(attempt, exam_id, selected):
     """Store the student's answers (one row per question) and mark the
     attempt as submitted. `selected` maps question_id -> 'A'..'D'."""
@@ -357,6 +418,7 @@ def finalize_attempt(attempt, exam_id, selected):
         "UPDATE attempts SET status = 'submitted', submit_time = ? WHERE id = ?",
         (now_utc().isoformat(), attempt["id"]),
     )
+    evaluate_attempt(attempt["id"], exam_id)
     db.commit()
 
 
@@ -367,8 +429,9 @@ def student_home():
         "SELECT e.id, e.title, e.duration_minutes, "
         "(SELECT COUNT(*) FROM questions q WHERE q.exam_id = e.id) AS question_count, "
         "(SELECT COALESCE(SUM(marks), 0) FROM questions q WHERE q.exam_id = e.id) AS total_marks, "
-        "a.status AS attempt_status "
+        "a.status AS attempt_status, r.score AS score, r.total AS result_total "
         "FROM exams e LEFT JOIN attempts a ON a.exam_id = e.id AND a.student_id = ? "
+        "LEFT JOIN results r ON r.attempt_id = a.id "
         "WHERE EXISTS (SELECT 1 FROM questions q WHERE q.exam_id = e.id) "
         "ORDER BY e.id DESC",
         (g.user["id"],),
@@ -454,7 +517,12 @@ def exam_submitted(exam_id):
         return redirect(url_for("student_home"))
     if attempt["status"] == "in_progress":
         return redirect(url_for("take_exam", exam_id=exam_id))
-    return render_template("exam_submitted.html", exam=exam, attempt=attempt)
+    result = get_db().execute(
+        "SELECT * FROM results WHERE attempt_id = ?", (attempt["id"],)
+    ).fetchone()
+    breakdown = attempt_breakdown(attempt["id"], exam_id) if result else None
+    return render_template("exam_submitted.html", exam=exam, attempt=attempt,
+                           result=result, breakdown=breakdown)
 
 
 @app.errorhandler(404)

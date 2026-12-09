@@ -13,7 +13,7 @@
         <td>{{ e['question_count'] }}</td>
         <td>{{ e['total_marks'] }}</td>
         <td>{{ e['pass_marks'] }}</td>
-        <td><a href="{{ url_for('manage_exam', exam_id=e['id']) }}">Manage</a></td>
+        <td><a href="{{ url_for('manage_exam', exam_id=e['id']) }}">Manage</a> &middot; <a href="{{ url_for('exam_results', exam_id=e['id']) }}">Results</a></td>
       </tr>
       {% endfor %}
     </table>

@@ -15,7 +15,7 @@
           {% if not e['attempt_status'] %}Not started
           {% elif e['attempt_status'] == 'in_progress' %}In progress
           {% elif e['attempt_status'] == 'submitted' %}Submitted
-          {% else %}Evaluated{% endif %}
+          {% else %}Evaluated{% if e['score'] is not none %} ({{ e['score'] }}/{{ e['result_total'] }}){% endif %}{% endif %}
         </td>
         <td>
           {% if not e['attempt_status'] %}
@@ -27,7 +27,7 @@
               <button type="submit" style="margin:0">Resume</button>
             </form>
           {% else %}
-            <a href="{{ url_for('exam_submitted', exam_id=e['id']) }}">View</a>
+            <a href="{{ url_for('exam_submitted', exam_id=e['id']) }}">View result</a>
           {% endif %}
         </td>
       </tr>

@@ -1,8 +1,19 @@
 {% extends "base.html" %}
-{% block title %}Submitted - OEMS{% endblock %}
+{% block title %}Result - OEMS{% endblock %}
 {% block content %}
   <h2>{{ exam['title'] }}</h2>
-  <p>Your attempt has been submitted.</p>
-  <p>Status: <strong>{{ attempt['status']|replace('_', ' ')|capitalize }}</strong></p>
+  {% if result %}
+    <div style="border:2px solid {{ '#1e6b32' if result['status'] == 'pass' else '#9b1c1c' }};padding:1rem 1.5rem;max-width:420px;border-radius:6px">
+      <h3 style="margin-top:0">Result: {{ result['status']|upper }}</h3>
+      <p style="font-size:1.6rem;margin:.3rem 0"><strong>{{ result['score'] }} / {{ result['total'] }}</strong>
+         ({{ result['percentage'] }}%)</p>
+      <p style="margin:.3rem 0">Correct: {{ breakdown['correct'] }} &middot;
+         Wrong: {{ breakdown['wrong'] }} &middot;
+         Unanswered: {{ breakdown['unanswered'] }}</p>
+    </div>
+  {% else %}
+    <p>Your attempt has been submitted.</p>
+    <p>Status: <strong>{{ attempt['status']|replace('_', ' ')|capitalize }}</strong></p>
+  {% endif %}
   <p><a href="{{ url_for('student_home') }}">Back to exams</a></p>
 {% endblock %}

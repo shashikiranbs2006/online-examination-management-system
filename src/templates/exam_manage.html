@@ -5,6 +5,7 @@
   <h2>{{ exam['title'] }}</h2>
   <p>Duration: {{ exam['duration_minutes'] }} min &middot; Pass marks: {{ exam['pass_marks'] }}
      &middot; Questions: {{ questions|length }} &middot; Total marks: {{ total }}</p>
+  <p><a href="{{ url_for('exam_results', exam_id=exam['id']) }}">View results</a></p>
   {% if questions and exam['pass_marks'] > total %}
     <div class="flash error">Pass marks ({{ exam['pass_marks'] }}) are higher than total marks ({{ total }}).</div>
   {% endif %}

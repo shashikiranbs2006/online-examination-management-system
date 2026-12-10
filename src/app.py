@@ -1,5 +1,7 @@
 """Online Examination Management System (OEMS) - Flask application."""
+import hmac
 import os
+import secrets
 import sqlite3
 from datetime import datetime, timezone
 from functools import wraps
@@ -12,7 +14,13 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATABASE = os.path.join(BASE_DIR, "oems.db")
 
 app = Flask(__name__)
-app.config["SECRET_KEY"] = os.environ.get("OEMS_SECRET_KEY", "dev-change-me")
+# Never ship a predictable development secret. Set OEMS_SECRET_KEY in deployments.
+app.config.update(
+    SECRET_KEY=os.environ.get("OEMS_SECRET_KEY") or secrets.token_hex(32),
+    SESSION_COOKIE_HTTPONLY=True,
+    SESSION_COOKIE_SAMESITE="Lax",
+    SESSION_COOKIE_SECURE=os.environ.get("OEMS_HTTPS", "0").lower() in ("1", "true", "yes"),
+)
 
 # Extra seconds allowed after the timer ends (network delay on auto-submit).
 SUBMIT_GRACE_SECONDS = 30
@@ -47,6 +55,34 @@ def init_db():
 
 
 # -------------------------------------------------------------------- auth
+def generate_csrf_token():
+    """Return a session-bound CSRF token for HTML forms."""
+    token = session.get("csrf_token")
+    if token is None:
+        token = secrets.token_urlsafe(32)
+        session["csrf_token"] = token
+    return token
+
+
+@app.before_request
+def protect_state_changing_requests():
+    """Reject cross-site form submissions before executing state changes."""
+    if request.method in ("POST", "PUT", "PATCH", "DELETE"):
+        expected = session.get("csrf_token", "")
+        supplied = request.form.get("csrf_token", "")
+        if not expected or not supplied or not hmac.compare_digest(expected, supplied):
+            abort(400, description="Invalid or missing CSRF token.")
+
+
+@app.after_request
+def add_security_headers(response):
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
+    response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    response.headers.setdefault("Cache-Control", "no-store")
+    return response
+
+
 @app.before_request
 def load_current_user():
     """Make the logged-in user available as g.user on every request."""
@@ -60,7 +96,7 @@ def load_current_user():
 
 @app.context_processor
 def inject_user():
-    return {"current_user": g.get("user")}
+    return {"current_user": g.get("user"), "csrf_token": generate_csrf_token}
 
 
 def login_required(view):
@@ -146,7 +182,7 @@ def login():
     return render_template("login.html")
 
 
-@app.route("/logout")
+@app.route("/logout", methods=["POST"])
 def logout():
     session.clear()
     flash("You have been logged out.", "success")
@@ -541,4 +577,5 @@ def forbidden(_e):
 
 if __name__ == "__main__":
     init_db()
-    app.run(debug=True)
+    debug = os.environ.get("OEMS_DEBUG", "0").lower() in ("1", "true", "yes")
+    app.run(debug=debug)

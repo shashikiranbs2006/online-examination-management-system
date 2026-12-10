@@ -37,9 +37,13 @@ def close_db(_exc):
 
 def init_db():
     """Create all tables from schema.sql (safe to run repeatedly)."""
-    with sqlite3.connect(DATABASE) as conn:
+    conn = sqlite3.connect(DATABASE)
+    try:
         with open(os.path.join(BASE_DIR, "schema.sql"), encoding="utf-8") as f:
             conn.executescript(f.read())
+        conn.commit()
+    finally:
+        conn.close()
 
 
 # -------------------------------------------------------------------- auth

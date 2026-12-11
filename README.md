@@ -9,7 +9,7 @@ Software Engineering CCA team project (Process model, project plan, design and e
 - Siddhi Batra: Requirements & Analysis
 - Dheeksha: Design & Database
 - Shashikiran B S: Development & Testing (Team Leader)
-- Divya Gautham: Project Management & Documentation
+- Divye Gautam: Project Management & Documentation
 
 ## Tools
 Jira (project tracking), GitHub (version control), draw.io (diagrams), Python Flask + SQLite (MVP)

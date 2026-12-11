@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1000" viewBox="0 0 1600 1000" role="img" aria-labelledby="title desc">
+<title id="title">OEMS-14 Gantt chart from Jira Timeline</title>
+<desc id="desc">Jira Sprint 1 spans 6 to 20 December 2026. Eight epic rows show their observed Jira start and due dates from 7 to 13 December, with a marker for 11 December.</desc>
+<defs>
+  <filter id="shadow" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="4" stdDeviation="5" flood-color="#102a43" flood-opacity=".10"/></filter>
+</defs>
+<rect width="1600" height="1000" fill="#f4f7fb"/>
+<text x="78" y="74" font-family="Arial, sans-serif" font-size="20" font-weight="700" letter-spacing="3" fill="#147d86">ONLINE EXAMINATION MANAGEMENT SYSTEM | OEMS-14</text>
+<text x="78" y="132" font-family="Arial, sans-serif" font-size="42" font-weight="700" fill="#142d4e">Jira Timeline | Epic-level Gantt</text>
+<text x="78" y="172" font-family="Arial, sans-serif" font-size="20" fill="#53687d">Read-only snapshot: 11 December 2026 · Dates shown exactly as Jira Start/Due values</text>
+
+<!-- Timeline scale: one equal-width calendar day, 6–20 December inclusive. -->
+<text x="82" y="263" font-family="Arial, sans-serif" font-size="17" font-weight="700" fill="#142d4e">OEMS Sprint 1</text>
+<rect x="650" y="231" width="780" height="44" rx="10" fill="#dfeceb" stroke="#8abdb9" stroke-width="2"/>
+<text x="1040" y="259" text-anchor="middle" font-family="Arial, sans-serif" font-size="17" font-weight="700" fill="#145d67">6–20 December 2026</text>
+
+<text x="82" y="318" font-family="Arial, sans-serif" font-size="16" font-weight="700" fill="#53687d">JIRA EPIC</text>
+<text x="485" y="318" text-anchor="middle" font-family="Arial, sans-serif" font-size="15" font-weight="700" fill="#53687d">START – DUE</text>
+<g font-family="Arial, sans-serif" font-size="15" font-weight="700" fill="#142d4e" text-anchor="middle">
+  <text x="676" y="318">6</text><text x="728" y="318">7</text><text x="780" y="318">8</text><text x="832" y="318">9</text><text x="884" y="318">10</text><text x="936" y="318">11</text><text x="988" y="318">12</text><text x="1040" y="318">13</text><text x="1092" y="318">14</text><text x="1144" y="318">15</text><text x="1196" y="318">16</text><text x="1248" y="318">17</text><text x="1300" y="318">18</text><text x="1352" y="318">19</text><text x="1404" y="318">20</text>
+</g>
+<text x="1482" y="318" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="700" fill="#53687d">2026</text>
+
+<g stroke="#d7e0e9" stroke-width="1">
+  <path d="M650 332V916 M702 332V916 M754 332V916 M806 332V916 M858 332V916 M910 332V916 M962 332V916 M1014 332V916 M1066 332V916 M1118 332V916 M1170 332V916 M1222 332V916 M1274 332V916 M1326 332V916 M1378 332V916 M1430 332V916"/>
+  <path d="M78 348H1518 M78 418H1518 M78 488H1518 M78 558H1518 M78 628H1518 M78 698H1518 M78 768H1518 M78 838H1518 M78 908H1518"/>
+</g>
+
+<!-- Current date marker from the Jira Timeline header. -->
+<path d="M936 326V910" stroke="#c65353" stroke-width="2.5" stroke-dasharray="7 6"/>
+<rect x="897" y="330" width="78" height="25" rx="6" fill="#fff0ef" stroke="#e7a6a1"/>
+<text x="936" y="348" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" font-weight="700" fill="#a73d3d">TODAY</text>
+
+<g font-family="Arial, sans-serif">
+  <!-- OEMS-2: 7–8 Dec -->
+  <text x="82" y="378" font-size="14" font-weight="700" fill="#147d86">OEMS-2</text><text x="166" y="378" font-size="17" fill="#142d4e">Problem &amp; Requirements</text><text x="485" y="378" text-anchor="middle" font-size="15" fill="#53687d">7–8 Dec</text><rect x="702" y="360" width="104" height="36" rx="9" fill="#147d86"/>
+  <!-- OEMS-3: 7–8 Dec -->
+  <text x="82" y="448" font-size="14" font-weight="700" fill="#298c8c">OEMS-3</text><text x="166" y="448" font-size="17" fill="#142d4e">Process Model</text><text x="485" y="448" text-anchor="middle" font-size="15" fill="#53687d">7–8 Dec</text><rect x="702" y="430" width="104" height="36" rx="9" fill="#298c8c"/>
+  <!-- OEMS-4: 7–9 Dec -->
+  <text x="82" y="518" font-size="14" font-weight="700" fill="#6079b7">OEMS-4</text><text x="166" y="518" font-size="17" fill="#142d4e">Planning &amp; Scheduling</text><text x="485" y="518" text-anchor="middle" font-size="15" fill="#53687d">7–9 Dec</text><rect x="702" y="500" width="156" height="36" rx="9" fill="#6079b7"/>
+  <!-- OEMS-5: 7–11 Dec -->
+  <text x="82" y="588" font-size="14" font-weight="700" fill="#486caa">OEMS-5</text><text x="166" y="588" font-size="17" fill="#142d4e">Software Design</text><text x="485" y="588" text-anchor="middle" font-size="15" fill="#53687d">7–11 Dec</text><rect x="702" y="570" width="260" height="36" rx="9" fill="#486caa"/>
+  <!-- OEMS-6: 8–12 Dec -->
+  <text x="82" y="658" font-size="14" font-weight="700" fill="#7958a5">OEMS-6</text><text x="166" y="658" font-size="17" fill="#142d4e">MVP Development</text><text x="485" y="658" text-anchor="middle" font-size="15" fill="#53687d">8–12 Dec</text><rect x="754" y="640" width="260" height="36" rx="9" fill="#7958a5"/>
+  <!-- OEMS-7: 7–12 Dec -->
+  <text x="82" y="728" font-size="14" font-weight="700" fill="#8d65b4">OEMS-7</text><text x="166" y="728" font-size="17" fill="#142d4e">Repository &amp; Tools</text><text x="485" y="728" text-anchor="middle" font-size="15" fill="#53687d">7–12 Dec</text><rect x="702" y="710" width="312" height="36" rx="9" fill="#8d65b4"/>
+  <!-- OEMS-8: 10–12 Dec -->
+  <text x="82" y="798" font-size="14" font-weight="700" fill="#c17b35">OEMS-8</text><text x="166" y="798" font-size="17" fill="#142d4e">Ethics &amp; Professional</text><text x="485" y="798" text-anchor="middle" font-size="15" fill="#53687d">10–12 Dec</text><rect x="858" y="780" width="156" height="36" rx="9" fill="#c17b35"/>
+  <!-- OEMS-9: 11–13 Dec -->
+  <text x="82" y="868" font-size="14" font-weight="700" fill="#a25c8c">OEMS-9</text><text x="166" y="868" font-size="17" fill="#142d4e">Report, Presentation &amp; Demo</text><text x="485" y="868" text-anchor="middle" font-size="15" fill="#53687d">11–13 Dec</text><rect x="910" y="850" width="156" height="36" rx="9" fill="#a25c8c"/>
+</g>
+
+<rect x="78" y="934" width="1440" height="42" rx="10" fill="#fff4e7" stroke="#ebcfaa"/>
+<text x="98" y="961" font-family="Arial, sans-serif" font-size="15" font-weight="700" fill="#855222">Epic-level Jira date ranges only. Bars do not show child-issue dates, effort, progress, or proof of completion.</text>
+</svg>
